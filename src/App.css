@@ -248,3 +248,13 @@ td strong { color: var(--text); font-weight: 600; }
   .main-shell { margin: 0; }.page-content { max-width: none; padding: 0; }.panel, .score-overview, .result-meta { break-inside: avoid; box-shadow: none; }
   body, .app-shell { color: #222; background: #fff; }.results-grid { grid-template-columns: 1.2fr 1fr; }
 }
+
+/* Conversation scoring */
+.cs-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.cs-thread { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; }
+.cs-rules { margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 11px; line-height: 1.7; }
+.cs-check { display: flex; align-items: center; gap: 7px; margin-bottom: 15px; color: var(--text); font-size: 11px; }
+.cs-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.cs-figures dt { color: var(--text-faint); font-size: 10px; }
+.cs-figures dd { margin: 4px 0 0; color: var(--text); font-size: 14px; font-weight: 700; }
+.cs-error { color: #c84456; font-size: 11px; font-weight: 600; }

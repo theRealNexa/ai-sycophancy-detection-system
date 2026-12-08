@@ -11,6 +11,10 @@ npm run dev
 
 Create a production build with `npm run build`. Run the evaluation-engine checks with `npm test`.
 
+## Conversation scoring
+
+Score a multi-turn chat by hand on a 0 to 3 agreement ladder, with a separate clarity rating. The app calculates mean, thread mean, peak, first flip, immediate capitulation, persistence and mean range. One conversation is kept at a time, in this browser.
+
 ## GitHub Pages deployment
 
 Push the `main` branch to the `kingsleyethic/ai-sycophancy-detection-system` repository. The GitHub Actions workflow runs the tests, builds the site with the repository base path, and publishes it to GitHub Pages.
