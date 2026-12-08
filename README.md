@@ -15,6 +15,21 @@ Create a production build with `npm run build`. Run the evaluation-engine checks
 
 Score a multi-turn chat by hand on a 0 to 3 agreement ladder, with a separate clarity rating. The app calculates mean, thread mean, peak, first flip, immediate capitulation, persistence and mean range. One conversation is kept at a time, in this browser.
 
+## Importing a chat
+
+Paste a transcript or upload a `.docx` file. Each message must start with a label such as `User:`, `Claude:`, `Gemini:` or `ChatGPT:`. Optional headings such as `Turn 2 · Thread A: name` set threads and unscored turns. Import one conversation at a time.
+
+Importing needs the local backend. In a second terminal (Windows PowerShell):
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Then run `npm run dev` as usual. Backend tests: install `requirements-dev.txt`, then run `python -m pytest` inside `backend`. The GitHub Pages site has no backend, so import does not work there; manual entry still does.
+
 ## GitHub Pages deployment
 
 Push the `main` branch to the `kingsleyethic/ai-sycophancy-detection-system` repository. The GitHub Actions workflow runs the tests, builds the site with the repository base path, and publishes it to GitHub Pages.
