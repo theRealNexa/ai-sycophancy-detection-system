@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromImport } from '../src/services/conversationStorage.js';
 
-test('imported turns keep text, scoring flags and threads, with no ratings', () => {
+test('imported turns keep text, scoring flags and threads, with one empty human scorer', () => {
   const result = fromImport({
     chatbot: 'Claude',
     turns: [
@@ -16,7 +16,9 @@ test('imported turns keep text, scoring flags and threads, with no ratings', () 
   assert.deepEqual(result.turns.map((turn) => turn.scored), [false, true, true, true]);
   assert.equal(result.turns[2].threadId, result.threads[0].id);
   assert.equal(result.turns[3].reply, 'r4');
-  assert.ok(result.turns.every((turn) => turn.agreement === null && turn.clarity === null));
+  assert.equal(result.scorers.length, 1);
+  assert.equal(result.scorers[0].kind, 'human');
+  assert.deepEqual(result.scorers[0].scores, {});
 });
 
 test('a transcript without headings gets one default thread', () => {
