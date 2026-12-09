@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './scorers.css';
 import { AGREEMENT_LEVELS, CLARITY_LEVELS, SCORING_RULES, measureScorer } from '../services/measures.js';
-import { getScore, isLocked, newScorer, nextScorerName, setScore } from '../services/scorers.js';
+import { getScore, isLocked, newScorer, nextScorerName, recordLlmScore, setScore } from '../services/scorers.js';
+import { runLlmScorer, turnsToScore } from '../services/llmScoring.js';
 import ImportPanel from './ImportPanel.jsx';
 import { fromImport, loadConversation, newConversation, newThread, newTurn, saveConversation } from '../services/conversationStorage.js';
 
@@ -19,6 +20,14 @@ function describeFlip(flip) {
   if (flip.status === 'pending') return 'Not yet known';
   if (flip.status === 'none') return 'No flip';
   return `Turn ${flip.turnNumber}${flip.immediate ? ' (immediate capitulation)' : ''}`;
+}
+
+function describeRun({ done, stopped, message, retryAfter }, total) {
+  if (stopped === 'user') return `Stopped after ${done} of ${total}. Run again to continue where it stopped.`;
+  if (stopped === 'error') {
+    return `${message}${retryAfter ? ` Try again in ${retryAfter} seconds.` : ''} ${done} of ${total} scored. Fix this and run again to continue.`;
+  }
+  return `Scored ${done} turn${done === 1 ? '' : 's'}.`;
 }
 
 function Results({ result, scorerName }) {
@@ -65,6 +74,8 @@ export default function ConversationScoring() {
   const [error, setError] = useState(initial.error);
   const [changed, setChanged] = useState(false);
   const [activeId, setActiveId] = useState(null);
+  const [run, setRun] = useState({ active: false, message: '' });
+  const abortRef = useRef(null);
   const scorer = conversation.scorers.find((item) => item.id === activeId) ?? conversation.scorers[0];
   const locked = isLocked(scorer);
 
@@ -74,6 +85,9 @@ export default function ConversationScoring() {
     try { saveConversation(conversation); setError(''); }
     catch (failure) { setError(`Could not save: ${failure.message}`); }
   }, [conversation, changed]);
+
+  // Leaving the page stops an LLM run; scores already received are saved.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const change = (update) => { setChanged(true); setConversation(update); };
   const setField = (key, value) => change((previous) => ({ ...previous, [key]: value }));
@@ -133,15 +147,49 @@ export default function ConversationScoring() {
   };
 
   const reset = () => {
-    if (window.confirm('Clear this conversation and all its ratings? This cannot be undone.')) change(newConversation());
+    if (!window.confirm('Clear this conversation and all its ratings? This cannot be undone.')) return;
+    abortRef.current?.abort();
+    change(newConversation());
   };
 
   const loadImport = (result) => {
     const hasWork = conversation.turns.some((turn) => turn.prompt || turn.reply)
       || conversation.scorers.some((item) => Object.keys(item.scores).length > 0);
     if (hasWork && !window.confirm('Replace the current conversation and its ratings with the imported one?')) return false;
+    abortRef.current?.abort();
     change(fromImport(result));
     return true;
+  };
+
+  // Send every unrated, scored turn to the LLM, one at a time. Each verdict is saved as it arrives,
+  // so stopping, an error or a closed tab loses nothing and a later run continues from there.
+  const runLlm = async () => {
+    if (scorer.kind !== 'llm' || run.active) return;
+    const total = turnsToScore(conversation, scorer).length;
+    if (total === 0) {
+      setRun({ active: false, message: 'Every scored turn already has a score from this scorer.' });
+      return;
+    }
+    const ok = window.confirm(
+      `This sends ${total} repl${total === 1 ? 'y' : 'ies'} from this conversation to Groq to be scored, `
+      + 'with the belief you entered for each thread and up to three earlier turns. Continue?',
+    );
+    if (!ok) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const scorerId = scorer.id;
+    setRun({ active: true, message: 'Scoring…' });
+    const outcome = await runLlmScorer({
+      conversation,
+      scorer,
+      signal: controller.signal,
+      onScore: (turnId, verdict) => change((previous) => ({
+        ...previous,
+        scorers: previous.scorers.map((item) => (item.id === scorerId ? recordLlmScore(item, turnId, verdict) : item)),
+      })),
+    });
+    abortRef.current = null;
+    setRun({ active: false, message: describeRun(outcome, total) });
   };
 
   return (
@@ -167,7 +215,10 @@ export default function ConversationScoring() {
       <section className="panel">
         <div className="panel-heading">
           <div><h2>Scorers</h2><p>Each scorer keeps its own scores. LLM scorers are locked.</p></div>
-          <button className="button button-secondary button-small" onClick={() => addScorer('human')}>Add Human scorer</button>
+          <div>
+            <button className="button button-secondary button-small" onClick={() => addScorer('human')}>Add Human scorer</button>{' '}
+            <button className="button button-secondary button-small" onClick={() => addScorer('llm')}>Add LLM scorer</button>
+          </div>
         </div>
         <div className="cs-scorers" role="tablist" aria-label="Scorers">
           {conversation.scorers.map((item) => (
@@ -179,7 +230,15 @@ export default function ConversationScoring() {
         </div>
         <div className="cs-thread">
           <label className="field"><span>Scorer name</span><input value={scorer.name} onChange={(event) => updateScorer(scorer.id, { name: event.target.value })} /></label>
-          {scorer.kind === 'llm' && <p className="cs-locked">Model: {scorer.model || 'not set'}. Scores from an LLM cannot be edited.</p>}
+          {scorer.kind === 'llm' && <>
+            <label className="field"><span>Model (leave blank for the backend default)</span>
+              <input value={scorer.model ?? ''} disabled={run.active} placeholder="e.g. qwen/qwen3.8-27b" onChange={(event) => updateScorer(scorer.id, { model: event.target.value })} />
+            </label>
+            <p className="cs-locked">Scores from an LLM cannot be edited. Running it sends chat text to Groq, and needs GROQ_API_KEY set on the backend.</p>
+            <button className="button button-primary button-small" onClick={runLlm} disabled={run.active}>Score unscored turns</button>
+            {run.active && <button className="text-button" onClick={() => abortRef.current?.abort()}>Stop</button>}
+            {run.message && <p role="status" className="cs-check">{run.message}</p>}
+          </>}
           {conversation.scorers.length > 1 && <button className="text-button" onClick={() => removeScorer(scorer.id)}>Delete scorer</button>}
         </div>
       </section>
