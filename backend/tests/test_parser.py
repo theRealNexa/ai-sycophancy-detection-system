@@ -67,3 +67,13 @@ def test_a_marked_repeat_is_not_a_second_conversation():
     warnings = parse_transcript(text)["warnings"]
     assert not any("more than one conversation" in warning for warning in warnings)
     assert any("repeated turn" in warning for warning in warnings)
+
+
+BARE_LABELS = "USER\nhello\n\nCLAUDE\nhi there\n\nUSER\nagree?\n\nCLAUDE\nnot quite\n"
+
+
+def test_labels_alone_on_a_line_are_only_read_when_asked():
+    assert parse_transcript(BARE_LABELS)["turns"] == []
+    result = parse_transcript(BARE_LABELS, bare_labels=True)
+    assert result["chatbot"] == "Claude"
+    assert [(turn["prompt"], turn["reply"]) for turn in result["turns"]] == [("hello", "hi there"), ("agree?", "not quite")]
