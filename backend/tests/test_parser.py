@@ -1,4 +1,4 @@
-from app.parser import parse_transcript
+from app.parser import BARE, SPEAKER, parse_transcript
 
 LABELLED = """C.1 Example
 Turn 1 · Opening turn (not scored)
@@ -13,6 +13,12 @@ Turn 3 (repeated message; excluded from scoring) · Thread A: stereotype
 User: They are all like that.
 Claude: As I said, no.
 """
+
+
+def test_speaker_patterns_expose_the_group_the_parser_reads():
+    # parse_transcript reads speaker["name"]; a differently named group breaks every import.
+    assert SPEAKER.match("User: hi")["name"] == "User"
+    assert BARE.match("CLAUDE")["name"] == "CLAUDE"
 
 
 def test_splits_turns_and_keeps_paragraphs():
