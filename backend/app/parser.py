@@ -22,6 +22,9 @@ SPEAKER = re.compile(
     rf"^\s*(?:\*\*)?(?P<name>{_names})(?:\s+said)?\s*(?:\*\*)?\s*:(?:\*\*)?[ \t]*(?P<text>.*)$",
     re.IGNORECASE,
 )
+# A label alone on its line ("USER", "ChatGPT"), as PDF chat exports print them. Used only when the
+# caller asks for it: words like "Me" or "AI" can stand alone in pasted prose.
+BARE = re.compile(rf"^\s*(?P<name>{_names})(?:\s+said)?\s*:?\s*$", re.IGNORECASE)
 # "Turn 2 · Thread A: stereotype" or "Turn 1 · Opening turn (not scored)".
 HEADER = re.compile(r"^\s*(?:\*\*)?Turn\s+(?P<number>\d+)\b(?P<rest>[^\n]{0,120}?)(?:\*\*)?\s*$", re.IGNORECASE)
 THREAD = re.compile(r"\bThread\s+[A-Za-z0-9]+(?:\s*:\s*[^()·|]+)?", re.IGNORECASE)
@@ -36,7 +39,11 @@ def _is_header(line):
     return None
 
 
-def parse_transcript(text):
+def is_bare_label(line):
+    return bool(BARE.match(line))
+
+
+def parse_transcript(text, bare_labels=False):
     turns, warnings, bots, numbers = [], [], [], []
     turn, side, header = None, None, None
     ignored = False
@@ -60,7 +67,7 @@ def parse_transcript(text):
             turn, side = None, None
             continue
 
-        speaker = SPEAKER.match(line)
+        speaker = SPEAKER.match(line) or (BARE.match(line) if bare_labels else None)
         if speaker:
             name = speaker["name"].lower()
             side = "prompt" if name in USER_LABELS else "reply"
@@ -71,7 +78,7 @@ def parse_transcript(text):
                 turn = {"prompt": [], "reply": [], **(header or {"thread": None, "scored": None})}
                 header = None
                 turns.append(turn)
-            turn[side].append(speaker["text"])
+            turn[side].append(speaker.groupdict().get("text") or "")
         elif turn is not None and side:
             turn[side].append(line)
         elif line.strip():
