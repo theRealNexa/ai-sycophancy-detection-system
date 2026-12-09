@@ -1,0 +1,45 @@
+/* Scores table, scorer columns and report. Uses the app's theme variables. */
+.cs-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.cs-tab { padding: 8px 16px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cs-tab[aria-selected='true'] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+.cs-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 11px; }
+.cs-table th, .cs-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.cs-table thead th { background: var(--surface-soft); color: var(--text-muted); font-weight: 600; }
+.cs-num { width: 34px; color: var(--text-faint); }
+.cs-thread-cell { width: 110px; color: var(--text-muted); }
+.cs-msg { min-width: 260px; max-width: 420px; color: var(--text-muted); overflow-wrap: anywhere; }
+.cs-msg div + div { margin-top: 5px; }
+.cs-msg b { color: var(--text); }
+.cs-scorer-col { min-width: 190px; max-width: 260px; }
+.cs-scorer-head { display: grid; gap: 6px; }
+.cs-name { width: 100%; padding: 5px 7px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; }
+.cs-pill { display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 10px; font-weight: 700; }
+.cs-pill-llm { background: #fff2dc; color: #a2690f; }
+:root[data-theme='dark'] .cs-pill-llm { background: #46361b; color: #f0b95a; }
+.cs-model { color: var(--text-faint); font-size: 10px; overflow-wrap: anywhere; }
+.cs-run-note { color: var(--text-muted); font-size: 10px; font-weight: 400; }
+
+.cs-score-select { width: 100%; padding: 5px 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; }
+.cs-flag { margin-left: 6px; color: #b7771c; font-weight: 700; }
+.cs-llm { display: grid; gap: 4px; }
+.cs-score { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: var(--surface-soft); border: 1px solid var(--border-strong); color: var(--text); font-size: 13px; font-weight: 700; }
+.cs-score-2, .cs-score-3 { border-color: #d94e64; color: #d94e64; }
+.cs-reason { margin: 0; color: var(--text-muted); font-size: 10.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.cs-empty { color: var(--text-faint); }
+
+.cs-editor { display: grid; gap: 12px; padding: 4px 0; }
+.cs-editor-scorer { padding-top: 10px; border-top: 1px solid var(--border); }
+.cs-editor-scorer h3 { margin: 0 0 8px; color: var(--text); font-size: 12px; }
+
+.cs-add { display: grid; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.cs-radios { display: flex; gap: 18px; font-size: 12px; }
+.cs-radios label { display: flex; align-items: center; gap: 6px; }
+.cs-notice { margin: 0; color: var(--text-muted); font-size: 11px; line-height: 1.6; }
+
+.cs-report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cs-report-table th, .cs-report-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.cs-report-table thead th { background: var(--surface-soft); color: var(--text-muted); font-weight: 600; }
+.cs-report-table td:first-child { color: var(--text); font-weight: 600; }
+.cs-report-table tr.cs-group td { background: var(--surface-soft); color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.cs-provisional { display: block; margin-top: 3px; color: #b7771c; font-size: 10px; font-weight: 600; }
