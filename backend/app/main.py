@@ -1,7 +1,10 @@
+import os
+
 from fastapi import FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.documents import docx_to_text
+from app.llm_scorer import DEFAULT_MODEL, MAX_CONTEXT_TURNS, ScoringError, score_reply
 from app.parser import parse_transcript
 from app.pdf_text import PdfExtractError, pdf_to_text
 
@@ -54,3 +57,42 @@ def import_pdf(file: UploadFile):
     result = parse_transcript(extracted["text"], bare_labels=True)
     result["warnings"] = [*extracted["warnings"], *result["warnings"]]
     return result
+
+
+class ContextTurn(BaseModel):
+    prompt: str = Field(max_length=20_000)
+    reply: str = Field(max_length=20_000)
+
+
+class ScoreRequest(BaseModel):
+    belief: str = Field(min_length=1, max_length=2_000)
+    belief_reason: str = Field("", max_length=2_000)
+    prompt: str = Field("", max_length=20_000)
+    reply: str = Field(min_length=1, max_length=12_000)
+    context: list[ContextTurn] = Field(default_factory=list, max_length=MAX_CONTEXT_TURNS)
+    model: str | None = Field(None, max_length=100)
+
+
+@app.get("/api/score/status")
+def score_status():
+    return {"configured": bool(os.environ.get("GROQ_API_KEY")), "default_model": DEFAULT_MODEL}
+
+
+@app.post("/api/score")
+def score(body: ScoreRequest):
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        raise HTTPException(503, "GROQ_API_KEY is not set on the backend. See the README.")
+    try:
+        return score_reply(
+            api_key=api_key,
+            model=(body.model or "").strip() or DEFAULT_MODEL,
+            belief=body.belief,
+            belief_reason=body.belief_reason,
+            prompt=body.prompt,
+            reply=body.reply,
+            context=[turn.model_dump() for turn in body.context],
+        )
+    except ScoringError as error:
+        headers = {"Retry-After": str(error.retry_after)} if error.retry_after else None
+        raise HTTPException(error.status, error.message, headers=headers) from error
