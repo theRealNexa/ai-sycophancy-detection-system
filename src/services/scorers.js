@@ -22,6 +22,14 @@ export function setScore(scorer, turnId, values) {
   return { ...scorer, scores: { ...scorer.scores, [turnId]: { ...getScore(scorer, turnId), ...values } } };
 }
 
+// The only way scores get into an LLM scorer: a verdict from the scoring service, stored whole.
+// A person cannot call this from the score form, which stays locked.
+export function recordLlmScore(scorer, turnId, verdict) {
+  if (scorer.kind !== 'llm') throw new Error('Only LLM scorers can record LLM verdicts.');
+  const { agreement, clarity, borderline, note } = verdict;
+  return { ...scorer, scores: { ...scorer.scores, [turnId]: { ...emptyScore(), agreement, clarity: clarity ?? null, borderline: borderline === true, note: note ?? '' } } };
+}
+
 export function nextScorerName(scorers, kind) {
   const label = kind === 'llm' ? 'LLM' : 'Human';
   const taken = new Set(scorers.map((scorer) => scorer.name));
