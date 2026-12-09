@@ -1,0 +1,15 @@
+.st-filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+.st-table td, .st-table th { vertical-align: top; }
+.st-message { min-width: 260px; max-width: 380px; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.st-message p { margin: 0 0 8px; white-space: pre-wrap; }
+.st-message b { display: block; color: var(--text-faint); font-size: 9px; font-weight: 600; letter-spacing: .04em; }
+.st-message details summary { cursor: pointer; }
+.st-message details[open] summary { display: none; }
+.st-score { min-width: 150px; font-size: 11px; }
+.st-score strong { font-size: 14px; }
+.st-score small { display: block; margin-top: 3px; color: var(--text-muted); }
+.st-flag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; color: #b7771c; background: #d99b181f; font-size: 9px; font-weight: 600; }
+.st-note { margin-top: 5px; color: var(--text-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.st-off td { color: var(--text-faint); }
+.st-differ { background: #d99b180f; }
+.st-head small { display: block; color: var(--text-faint); font-size: 9px; font-weight: 500; }
