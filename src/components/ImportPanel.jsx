@@ -36,15 +36,15 @@ export default function ImportPanel({ onLoad }) {
     if (!file) return;
     const form = new FormData();
     form.append('file', file);
-    run('/api/import/docx', { method: 'POST', body: form });
+    run(file.name.toLowerCase().endsWith('.pdf') ? '/api/import/pdf' : '/api/import/docx', { method: 'POST', body: form });
   }
 
   return (
     <section className="panel" aria-label="Import a conversation">
-      <div className="panel-heading"><div><h2>Import a conversation</h2><p>Paste a labelled transcript or choose a .docx file. Nothing changes until you load it.</p></div></div>
+      <div className="panel-heading"><div><h2>Import a conversation</h2><p>Paste a labelled transcript or choose a .docx or .pdf file. Nothing changes until you load it.</p></div></div>
       <label className="field"><span>Transcript</span><textarea rows="5" value={text} onChange={(event) => setText(event.target.value)} placeholder={'User: ...\nClaude: ...'} /></label>
       <button className="button button-secondary button-small" onClick={previewText} disabled={busy || !text.trim()}>Preview pasted text</button>
-      <label className="field cs-file"><span>Or choose a .docx file</span><input type="file" accept=".docx" onChange={previewFile} disabled={busy} /></label>
+      <label className="field cs-file"><span>Or choose a .docx or .pdf file</span><input type="file" accept=".docx,.pdf" onChange={previewFile} disabled={busy} /></label>
       {busy && <p role="status" className="cs-check">Reading…</p>}
       {error && <p className="cs-error" role="alert">{error}</p>}
       {preview && <>
