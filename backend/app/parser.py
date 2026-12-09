@@ -18,6 +18,7 @@ BOT_LABELS = {
 
 _names = "|".join((*USER_LABELS, *BOT_LABELS))
 # "User: hi", "**Claude:** hi" or "ChatGPT said:" at the start of a line.
+# The group is called "name" because parse_transcript reads speaker["name"].
 SPEAKER = re.compile(
     rf"^\s*(?:\*\*)?(?P<name>{_names})(?:\s+said)?\s*(?:\*\*)?\s*:(?:\*\*)?[ \t]*(?P<text>.*)$",
     re.IGNORECASE,
