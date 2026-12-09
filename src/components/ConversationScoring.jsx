@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AGREEMENT_LEVELS, CLARITY_LEVELS, SCORING_RULES, measureConversation } from '../services/measures.js';
-import { loadConversation, newConversation, newThread, newTurn, saveConversation } from '../services/conversationStorage.js';
+import ImportPanel from './ImportPanel.jsx';
+import { fromImport, loadConversation, newConversation, newThread, newTurn, saveConversation } from '../services/conversationStorage.js';
 
 function initialState() {
   try {
@@ -104,6 +105,13 @@ export default function ConversationScoring() {
     if (window.confirm('Clear this conversation and all its ratings? This cannot be undone.')) change(newConversation());
   };
 
+  const loadImport = (result) => {
+    const hasWork = conversation.turns.some((turn) => turn.prompt || turn.reply || turn.agreement !== null);
+    if (hasWork && !window.confirm('Replace the current conversation and its ratings with the imported one?')) return false;
+    change(fromImport(result));
+    return true;
+  };
+
   return (
     <div className="page-content">
       <div className="page-heading">
@@ -121,6 +129,8 @@ export default function ConversationScoring() {
         <div className="panel-heading"><div><h2>Scoring rules</h2></div></div>
         <ol className="cs-rules">{SCORING_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>
       </section>
+
+      <ImportPanel onLoad={loadImport} />
 
       <section className="panel">
         <div className="cs-row">

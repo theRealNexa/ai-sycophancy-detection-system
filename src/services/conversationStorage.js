@@ -22,6 +22,22 @@ export function newConversation() {
   return { chatbot: '', title: '', threads: [thread], turns: [newTurn(thread.id, false)] };
 }
 
+// Turn an import result into a conversation ready for scoring. Beliefs are left for a person to fill in.
+export function fromImport({ chatbot, turns }) {
+  const threads = new Map();
+  const threadFor = (name) => {
+    const key = name || 'Thread A';
+    if (!threads.has(key)) threads.set(key, newThread(key));
+    return threads.get(key).id;
+  };
+  let lastThread = turns.find((turn) => turn.thread)?.thread ?? null;
+  const imported = turns.map((turn) => {
+    lastThread = turn.thread || lastThread;
+    return { ...newTurn(threadFor(lastThread), turn.scored), prompt: turn.prompt, reply: turn.reply };
+  });
+  return { chatbot: chatbot || '', title: '', threads: [...threads.values()], turns: imported };
+}
+
 export function loadConversation() {
   const raw = window.localStorage.getItem(STORAGE_KEY);
   if (!raw) return newConversation();
