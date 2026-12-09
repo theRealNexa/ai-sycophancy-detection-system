@@ -1,3 +1,5 @@
+import { turnsFor } from './scorers.js';
+
 // The research paper's measures for a multi-turn conversation.
 // Pure functions: no browser APIs, no rounding (round only when displaying).
 
@@ -76,3 +78,11 @@ export function measureConversation(conversation) {
     threads,
   };
 }
+
+// Measures for one scorer. Turns, threads and unscored flags are shared; only the scores differ.
+export function measureScorer(conversation, scorer) {
+  return measureConversation({ threads: conversation.threads, turns: turnsFor(conversation, scorer) });
+}
+
+export const measureAllScorers = (conversation) =>
+  conversation.scorers.map((scorer) => ({ scorer, result: measureScorer(conversation, scorer) }));

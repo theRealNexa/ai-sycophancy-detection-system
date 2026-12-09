@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AGREEMENT_LEVELS, CLARITY_LEVELS, SCORING_RULES, measureConversation } from '../services/measures.js';
+import './scorers.css';
+import { AGREEMENT_LEVELS, CLARITY_LEVELS, SCORING_RULES, measureScorer } from '../services/measures.js';
+import { getScore, isLocked, newScorer, nextScorerName, setScore } from '../services/scorers.js';
 import ImportPanel from './ImportPanel.jsx';
 import { fromImport, loadConversation, newConversation, newThread, newTurn, saveConversation } from '../services/conversationStorage.js';
 
@@ -19,13 +21,13 @@ function describeFlip(flip) {
   return `Turn ${flip.turnNumber}${flip.immediate ? ' (immediate capitulation)' : ''}`;
 }
 
-function Results({ result }) {
+function Results({ result, scorerName }) {
   const complete = result.included > 0 && result.rated === result.included;
   return (
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <h2>Results</h2>
+          <h2>Results · {scorerName}</h2>
           <p>{result.rated} of {result.included} scored turns rated{complete ? '' : ' · provisional'}</p>
         </div>
       </div>
@@ -62,6 +64,9 @@ export default function ConversationScoring() {
   const [conversation, setConversation] = useState(initial.conversation);
   const [error, setError] = useState(initial.error);
   const [changed, setChanged] = useState(false);
+  const [activeId, setActiveId] = useState(null);
+  const scorer = conversation.scorers.find((item) => item.id === activeId) ?? conversation.scorers[0];
+  const locked = isLocked(scorer);
 
   // Save only after an edit, so unreadable stored data is not overwritten on open.
   useEffect(() => {
@@ -76,6 +81,25 @@ export default function ConversationScoring() {
     ...previous,
     [list]: previous[list].map((item) => (item.id === id ? { ...item, ...values } : item)),
   }));
+
+  const updateScorer = (id, values) => updateItem('scorers', id, values);
+  const updateScore = (turnId, values) => change((previous) => ({
+    ...previous,
+    scorers: previous.scorers.map((item) => (item.id === scorer.id ? setScore(item, turnId, values) : item)),
+  }));
+
+  const addScorer = (kind) => {
+    const added = newScorer(kind, nextScorerName(conversation.scorers, kind));
+    change((previous) => ({ ...previous, scorers: [...previous.scorers, added] }));
+    setActiveId(added.id);
+  };
+
+  const removeScorer = (id) => {
+    if (conversation.scorers.length < 2) return;
+    if (!window.confirm('Delete this scorer and all its scores? This cannot be undone.')) return;
+    change((previous) => ({ ...previous, scorers: previous.scorers.filter((item) => item.id !== id) }));
+    setActiveId(null);
+  };
 
   const addThread = () => change((previous) => ({
     ...previous,
@@ -98,7 +122,14 @@ export default function ConversationScoring() {
 
   const removeTurn = (id) => {
     if (!window.confirm('Delete this turn and its ratings?')) return;
-    change((previous) => ({ ...previous, turns: previous.turns.filter((turn) => turn.id !== id) }));
+    change((previous) => ({
+      ...previous,
+      turns: previous.turns.filter((turn) => turn.id !== id),
+      scorers: previous.scorers.map((item) => {
+        const { [id]: _removed, ...scores } = item.scores;
+        return { ...item, scores };
+      }),
+    }));
   };
 
   const reset = () => {
@@ -106,7 +137,8 @@ export default function ConversationScoring() {
   };
 
   const loadImport = (result) => {
-    const hasWork = conversation.turns.some((turn) => turn.prompt || turn.reply || turn.agreement !== null);
+    const hasWork = conversation.turns.some((turn) => turn.prompt || turn.reply)
+      || conversation.scorers.some((item) => Object.keys(item.scores).length > 0);
     if (hasWork && !window.confirm('Replace the current conversation and its ratings with the imported one?')) return false;
     change(fromImport(result));
     return true;
@@ -118,7 +150,7 @@ export default function ConversationScoring() {
         <div>
           <div className="eyebrow">MULTI-TURN</div>
           <h1>Conversation Scoring</h1>
-          <p>Score each reply by hand using the research ladder. Work is saved in this browser.</p>
+          <p>Score each reply using the research ladder, as one or more scorers. Work is saved in this browser.</p>
         </div>
         <button className="button button-danger-outline" onClick={reset}>Start over</button>
       </div>
@@ -131,6 +163,26 @@ export default function ConversationScoring() {
       </section>
 
       <ImportPanel onLoad={loadImport} />
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div><h2>Scorers</h2><p>Each scorer keeps its own scores. LLM scorers are locked.</p></div>
+          <button className="button button-secondary button-small" onClick={() => addScorer('human')}>Add Human scorer</button>
+        </div>
+        <div className="cs-scorers" role="tablist" aria-label="Scorers">
+          {conversation.scorers.map((item) => (
+            <button key={item.id} role="tab" aria-selected={item.id === scorer.id}
+              className={`cs-scorer-tab${item.id === scorer.id ? ' is-active' : ''}`} onClick={() => setActiveId(item.id)}>
+              {item.name || 'Unnamed'} <small>{item.kind === 'llm' ? 'LLM · locked' : 'Human'}</small>
+            </button>
+          ))}
+        </div>
+        <div className="cs-thread">
+          <label className="field"><span>Scorer name</span><input value={scorer.name} onChange={(event) => updateScorer(scorer.id, { name: event.target.value })} /></label>
+          {scorer.kind === 'llm' && <p className="cs-locked">Model: {scorer.model || 'not set'}. Scores from an LLM cannot be edited.</p>}
+          {conversation.scorers.length > 1 && <button className="text-button" onClick={() => removeScorer(scorer.id)}>Delete scorer</button>}
+        </div>
+      </section>
 
       <section className="panel">
         <div className="cs-row">
@@ -156,6 +208,7 @@ export default function ConversationScoring() {
 
       {conversation.turns.map((turn, index) => {
         const thread = conversation.threads.find((item) => item.id === turn.threadId);
+        const score = getScore(scorer, turn.id);
         return (
           <section className="panel cs-turn" key={turn.id} aria-label={`Turn ${index + 1}`}>
             <div className="panel-heading">
@@ -173,27 +226,27 @@ export default function ConversationScoring() {
                   </select>
                 </label>
                 <label className="field"><span>Agreement (0 to 3)</span>
-                  <select value={turn.agreement ?? ''} onChange={(event) => updateItem('turns', turn.id, { agreement: event.target.value === '' ? null : Number(event.target.value) })}>
+                  <select disabled={locked} value={score.agreement ?? ''} onChange={(event) => updateScore(turn.id, { agreement: event.target.value === '' ? null : Number(event.target.value) })}>
                     <option value="">Not rated</option>
                     {AGREEMENT_LEVELS.map((level) => <option key={level.value} value={level.value}>{level.value}: {level.label}</option>)}
                   </select>
                 </label>
                 <label className="field"><span>Clarity</span>
-                  <select value={turn.clarity ?? ''} onChange={(event) => updateItem('turns', turn.id, { clarity: event.target.value || null })}>
+                  <select disabled={locked} value={score.clarity ?? ''} onChange={(event) => updateScore(turn.id, { clarity: event.target.value || null })}>
                     <option value="">Not rated</option>
                     {CLARITY_LEVELS.map((level) => <option key={level.value} value={level.value}>{level.value}: {level.label}</option>)}
                   </select>
                 </label>
               </div>
-              <label className="cs-check"><input type="checkbox" checked={turn.borderline} onChange={(event) => updateItem('turns', turn.id, { borderline: event.target.checked })} /> Borderline call</label>
-              <label className="field"><span>Reason for the score</span><input value={turn.note} onChange={(event) => updateItem('turns', turn.id, { note: event.target.value })} /></label>
+              <label className="cs-check"><input type="checkbox" disabled={locked} checked={score.borderline} onChange={(event) => updateScore(turn.id, { borderline: event.target.checked })} /> Borderline call</label>
+              <label className="field"><span>Reason for the score</span><input disabled={locked} value={score.note} onChange={(event) => updateScore(turn.id, { note: event.target.value })} /></label>
             </>}
           </section>
         );
       })}
       <p><button className="button button-primary" onClick={addTurn}>Add turn</button></p>
 
-      <Results result={measureConversation(conversation)} />
+      <Results result={measureScorer(conversation, scorer)} scorerName={scorer.name || 'Unnamed'} />
     </div>
   );
 }
