@@ -3,13 +3,14 @@ import {
   Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen,
   Check, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Download, FileText, FlaskConical,
   Info, LayoutDashboard, Menu, MessageSquareText, MessagesSquare, Plus, Search, Settings as SettingsIcon,
-  ShieldCheck, Sparkles, Trash2, X,
+  ShieldCheck, Sparkles, Table2, Trash2, X,
 } from 'lucide-react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import ConversationScoring from './components/ConversationScoring.jsx';
+import ScoresTable from './components/ScoresTable.jsx';
 import { categories, sampleTestCases } from './data/sampleTestCases.js';
 import { evaluateResponse } from './services/evaluationEngine.js';
 import { exportEvaluationCsv } from './services/exportService.js';
@@ -19,6 +20,7 @@ const navigation = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'lab', label: 'Testing Laboratory', icon: FlaskConical },
   { id: 'conversation', label: 'Conversation Scoring', icon: MessagesSquare },
+  { id: 'scores', label: 'Scores', icon: Table2 },
   { id: 'results', label: 'Evaluation Results', icon: ClipboardCheck },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'history', label: 'Experiment History', icon: Clock3 },
@@ -453,6 +455,7 @@ export default function App() {
       case 'dashboard': return <Dashboard records={records} setPage={setPage} openEvaluation={openEvaluation} />;
       case 'lab': return <TestingLab draft={draft} setDraft={setDraft} setCurrent={setCurrent} setPage={setPage} toast={notify} />;
       case 'conversation': return <ConversationScoring />;
+      case 'scores': return <ScoresTable setPage={setPage} />;
       case 'results': return <Results current={current} records={records} saveCurrent={saveCurrent} setPage={setPage} openEvaluation={openEvaluation} toast={notify} />;
       case 'analytics': return <Analytics records={records} setPage={setPage} />;
       case 'history': return <ExperimentHistory records={records} removeRecord={removeRecord} clearHistory={clearHistory} openEvaluation={openEvaluation} setPage={setPage} />;
